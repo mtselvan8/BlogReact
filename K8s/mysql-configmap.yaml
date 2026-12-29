@@ -1,0 +1,44 @@
+apiVersion: v1
+data:
+  init.sql: "-- Blog App schema\r\nCREATE DATABASE IF NOT EXISTS blogdb CHARACTER
+    SET utf8mb4 COLLATE utf8mb4_unicode_ci;\r\nUSE blogdb;\r\n\r\nCREATE TABLE IF
+    NOT EXISTS users (\r\n  id INT AUTO_INCREMENT PRIMARY KEY,\r\n  name VARCHAR(120)
+    NOT NULL,\r\n  email VARCHAR(190) NOT NULL UNIQUE,\r\n  password_hash VARCHAR(255)
+    NOT NULL,\r\n  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\r\n) ENGINE=InnoDB;\r\n\r\nCREATE
+    TABLE IF NOT EXISTS posts (\r\n  id INT AUTO_INCREMENT PRIMARY KEY,\r\n  title
+    VARCHAR(255) NOT NULL,\r\n  slug VARCHAR(280) NOT NULL UNIQUE,\r\n  body MEDIUMTEXT
+    NOT NULL,\r\n  excerpt VARCHAR(300),\r\n  cover_image VARCHAR(500),\r\n  tag VARCHAR(60)
+    DEFAULT 'general',\r\n  read_minutes INT DEFAULT 1,\r\n  status ENUM('draft','published')
+    DEFAULT 'published',\r\n  author_id INT NOT NULL,\r\n  created_at TIMESTAMP DEFAULT
+    CURRENT_TIMESTAMP,\r\n  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE
+    CURRENT_TIMESTAMP,\r\n  FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE
+    CASCADE,\r\n  INDEX idx_tag (tag),\r\n  INDEX idx_created (created_at)\r\n) ENGINE=InnoDB;\r\n\r\nCREATE
+    TABLE IF NOT EXISTS comments (\r\n  id INT AUTO_INCREMENT PRIMARY KEY,\r\n  post_id
+    INT NOT NULL,\r\n  author_id INT NOT NULL,\r\n  body VARCHAR(1000) NOT NULL,\r\n
+    \ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\r\n  FOREIGN KEY (post_id) REFERENCES
+    posts(id) ON DELETE CASCADE,\r\n  FOREIGN KEY (author_id) REFERENCES users(id)
+    ON DELETE CASCADE\r\n) ENGINE=InnoDB;\r\n\r\n-- Seed a demo author (password:
+    Passw0rd!23 -- change in real deployments)\r\nINSERT INTO users (name, email,
+    password_hash)\r\nVALUES ('Ada Editorial', 'editor@blogapp.dev', '$2a$10$YQwq0nY2vJ2E3d1s9m5FUeE3n7x8y9wYqk8f2e1r6t5u4i3o2p1q2')\r\nON
+    DUPLICATE KEY UPDATE name = VALUES(name);\r\n\r\nINSERT INTO posts (title, slug,
+    body, excerpt, tag, read_minutes, author_id)\r\nVALUES\r\n('Shipping to EKS Without
+    Losing Sleep', 'shipping-to-eks-without-losing-sleep',\r\n 'A deep dive into building
+    a resilient GitOps pipeline for Kubernetes on AWS EKS, covering rollout strategies,
+    health checks, and rollback automation.',\r\n 'A deep dive into building a resilient
+    GitOps pipeline for Kubernetes on AWS EKS.',\r\n 'devops', 6, 1),\r\n('Why We
+    Moved Artifact Storage to Nexus', 'why-we-moved-artifact-storage-to-nexus',\r\n
+    'How centralizing Docker images and npm packages in Nexus Repository cut our build
+    times and gave us a single source of truth for releases.',\r\n 'How centralizing
+    artifacts in Nexus cut our build times in half.',\r\n 'tooling', 4, 1),\r\n('Static
+    Analysis That Developers Actually Like', 'static-analysis-developers-actually-like',\r\n
+    'Rolling out SonarQube quality gates without slowing teams down: practical thresholds,
+    PR decoration, and technical debt triage.',\r\n 'Rolling out SonarQube quality
+    gates without slowing teams down.',\r\n 'quality', 5, 1),\r\n('Trivy in CI: Catching
+    CVEs Before Production', 'trivy-in-ci-catching-cves-before-production',\r\n 'A
+    practical walkthrough of wiring Trivy image and filesystem scans into a Jenkins
+    pipeline with severity gating.',\r\n 'A practical walkthrough of wiring Trivy
+    scans into Jenkins.',\r\n 'security', 5, 1)\r\nON DUPLICATE KEY UPDATE title =
+    VALUES(title);\r\n"
+kind: ConfigMap
+metadata:
+  name: mysql-initdb
