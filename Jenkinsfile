@@ -18,24 +18,7 @@ pipeline {
                 checkout scm
             }
         }
-
-        stage('Build Frontend') {
-            steps {
-                dir('frontend') {
-                    sh 'npm ci'
-                    sh 'npm run build'
-                }
-            }
-        }
-
-        stage('Build Backend') {
-            steps {
-                dir('backend') {
-                    sh 'npm install'
-                }
-            }
-        }
-
+        
         stage('Build Docker Images') {
             steps {
                 sh '''
