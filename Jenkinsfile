@@ -18,7 +18,7 @@ pipeline {
                 checkout scm
             }
         }
-        
+
         stage('Build Docker Images') {
             steps {
                 sh '''
@@ -69,11 +69,11 @@ pipeline {
 
                 kubectl apply -f K8s/backend-service.yaml
                 kubectl apply -f K8s/backend-deployment.yaml
-                kubectl set image deployment/backend-deployment backend=$BACKEND_IMAGE:$IMAGE_TAG -n blog-app
+                kubectl set image deployment/backend backend=$BACKEND_IMAGE:$IMAGE_TAG -n blog-app
 
                 kubectl apply -f K8s/frontend-service.yaml
                 kubectl apply -f K8s/frontend-deployment.yaml
-                kubectl set image deployment/frontend-deployment frontend=$FRONTEND_IMAGE:$IMAGE_TAG -n blog-app
+                kubectl set image deployment/frontend frontend=$FRONTEND_IMAGE:$IMAGE_TAG -n blog-app
             '''
         }
     }
