@@ -42,3 +42,4 @@ data:
 kind: ConfigMap
 metadata:
   name: mysql-initdb
+  namespace: blog-app
