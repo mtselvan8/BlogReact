@@ -19,6 +19,31 @@ pipeline {
             }
         }
 
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    script {
+                        def scannerHome = tool 'SonarScanner'
+                        sh """
+                            ${scannerHome}/bin/sonar-scanner \
+                            -Dsonar.projectKey=blogreact \
+                            -Dsonar.projectName=BlogReact \
+                            -Dsonar.sources=frontend/src,backend/src \
+                            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/coverage/**
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
         stage('Build Docker Images') {
             steps {
                 sh '''
@@ -49,34 +74,34 @@ pipeline {
             }
         }
 
-    stage('Deploy to EKS') {
-    steps {
-        withCredentials([
-            file(credentialsId: 'mysql-secret-file', variable: 'MYSQL_SECRET'),
-            file(credentialsId: 'backend-secret-file', variable: 'BACKEND_SECRET')
-        ]) {
-            sh '''
-                aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
+        stage('Deploy to EKS') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'mysql-secret-file', variable: 'MYSQL_SECRET'),
+                    file(credentialsId: 'backend-secret-file', variable: 'BACKEND_SECRET')
+                ]) {
+                    sh '''
+                        aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
 
-                kubectl apply -f K8s/namespace.yaml
-                kubectl apply -f "$MYSQL_SECRET" -n blog-app
-                kubectl apply -f "$BACKEND_SECRET" -n blog-app
+                        kubectl apply -f K8s/namespace.yaml
+                        kubectl apply -f "$MYSQL_SECRET" -n blog-app
+                        kubectl apply -f "$BACKEND_SECRET" -n blog-app
 
-                kubectl apply -f K8s/mysql-configmap.yaml
-                kubectl apply -f K8s/mysql-pvc.yaml
-                kubectl apply -f K8s/mysql-service.yaml
-                kubectl apply -f K8s/mysql-statefulset.yaml
+                        kubectl apply -f K8s/mysql-configmap.yaml
+                        kubectl apply -f K8s/mysql-pvc.yaml
+                        kubectl apply -f K8s/mysql-service.yaml
+                        kubectl apply -f K8s/mysql-statefulset.yaml
 
-                kubectl apply -f K8s/backend-service.yaml
-                kubectl apply -f K8s/backend-deployment.yaml
-                kubectl set image deployment/backend backend=$BACKEND_IMAGE:$IMAGE_TAG -n blog-app
+                        kubectl apply -f K8s/backend-service.yaml
+                        kubectl apply -f K8s/backend-deployment.yaml
+                        kubectl set image deployment/backend backend=$BACKEND_IMAGE:$IMAGE_TAG -n blog-app
 
-                kubectl apply -f K8s/frontend-service.yaml
-                kubectl apply -f K8s/frontend-deployment.yaml
-                kubectl set image deployment/frontend frontend=$FRONTEND_IMAGE:$IMAGE_TAG -n blog-app
-            '''
+                        kubectl apply -f K8s/frontend-service.yaml
+                        kubectl apply -f K8s/frontend-deployment.yaml
+                        kubectl set image deployment/frontend frontend=$FRONTEND_IMAGE:$IMAGE_TAG -n blog-app
+                    '''
+                }
+            }
         }
-    }
-}
     }
 }
